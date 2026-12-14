@@ -1,0 +1,111 @@
+/* custom.css - Styling for ShipStation V1 API Client */
+
+:root {
+  --method-get: #0284c7;
+  --method-post: #16a34a;
+  --method-put: #d97706;
+  --method-delete: #dc2626;
+  --sidebar-width: 280px;
+}
+
+/* HTTP Method Badges */
+.badge-method {
+  font-family: var(--bs-font-monospace);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.25em 0.6em;
+  border-radius: 4px;
+}
+
+.badge-get {
+  background-color: var(--method-get);
+  color: #ffffff;
+}
+
+.badge-post {
+  background-color: var(--method-post);
+  color: #ffffff;
+}
+
+.badge-put {
+  background-color: var(--method-put);
+  color: #ffffff;
+}
+
+.badge-delete {
+  background-color: var(--method-delete);
+  color: #ffffff;
+}
+
+/* Sidebar Styling */
+.sidebar-wrapper {
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  z-index: 100;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(150, 150, 150, 0.3);
+  border-radius: 3px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(150, 150, 150, 0.5);
+}
+
+.endpoint-sidebar-link {
+  transition: background-color 0.15s ease, padding-left 0.15s ease;
+}
+
+.endpoint-sidebar-link:hover {
+  padding-left: 1.25rem !important;
+}
+
+/* Cards Hover Animation */
+.quick-action-card, .group-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quick-action-card:hover, .group-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Sortable Table Headers */
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.sortable-th:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+[data-bs-theme="dark"] .sortable-th:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* JSON Viewer Code Blocks */
+pre code {
+  white-space: pre;
+  word-wrap: normal;
+  display: block;
+}
+
+/* Responsive Utilities */
+@media (max-width: 991.98px) {
+  .sidebar-wrapper {
+    position: static;
+    height: auto;
+    min-height: auto !important;
+  }
+}

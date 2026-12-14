@@ -1,0 +1,484 @@
+{% extends "base.html" %}
+
+{% block title %}{{ endpoint.name }} - ShipStation V1 API Client{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('group_view', group_key=endpoint.group) }}" class="text-decoration-none">{{ endpoint.group_title }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ endpoint.name }}</li>
+  </ol>
+</nav>
+
+<!-- Endpoint Header -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-body">
+  <div class="card-body p-4">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+          <span class="badge badge-method badge-{{ endpoint.method|lower }} fs-5 px-3 py-2">{{ endpoint.method }}</span>
+          <span class="font-monospace fs-5 text-primary fw-semibold">{{ endpoint.path }}</span>
+          {% if endpoint.is_write %}
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+            <i class="bi bi-shield-lock-fill me-1"></i> Requires Write Confirmation
+          </span>
+          {% else %}
+          <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+            <i class="bi bi-check2-circle me-1"></i> Safe Read Call
+          </span>
+          {% endif %}
+        </div>
+        <h4 class="fw-bold mb-1">{{ endpoint.name }}</h4>
+        <p class="text-secondary mb-0">{{ endpoint.description }}</p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-2" id="copyCurlBtn" data-curl="{{ curl_preview }}">
+          <i class="bi bi-clipboard"></i>
+          <span>Copy as cURL</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Special Warnings / Notes -->
+{% if endpoint.warning %}
+<div class="alert alert-warning d-flex align-items-center gap-2 shadow-sm mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+  <div>
+    <strong>Approval Warning:</strong> {{ endpoint.warning }}
+  </div>
+</div>
+{% endif %}
+
+{% if endpoint.note %}
+<div class="alert alert-info d-flex align-items-center gap-2 shadow-sm mb-4" role="alert">
+  <i class="bi bi-info-circle-fill fs-5"></i>
+  <div>
+    <strong>Notice:</strong> {{ endpoint.note }}
+  </div>
+</div>
+{% endif %}
+
+<!-- Main Form & Response Layout -->
+<div class="row g-4">
+  
+  <!-- Left Column: Request Form -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-3 bg-body sticky-lg-top" style="top: 80px;">
+      <div class="card-header bg-body-tertiary py-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-sliders text-primary"></i>
+          <span>Request Parameters</span>
+        </h5>
+        <span class="badge bg-secondary-subtle text-secondary-emphasis">
+          {{ endpoint.path_params|length + endpoint.query_params|length }} Params
+        </span>
+      </div>
+
+      <div class="card-body p-4">
+        <form method="POST" id="endpointForm" action="{{ url_for('endpoint_view', endpoint_id=endpoint.id) }}">
+          
+          <!-- Path Parameters -->
+          {% if endpoint.path_params %}
+          <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-muted small border-bottom pb-2 mb-3">
+              <i class="bi bi-diagram-3 me-1"></i> Path Parameters
+            </h6>
+            {% for p in endpoint.path_params %}
+            <div class="mb-3">
+              <label for="path_{{ p.name }}" class="form-label small fw-semibold">
+                {{ p.name }} <span class="text-danger">*</span>
+                <span class="badge bg-light text-muted border font-monospace ms-1">{{ p.type }}</span>
+              </label>
+              <input type="text" 
+                     class="form-control form-control-sm font-monospace" 
+                     id="path_{{ p.name }}" 
+                     name="path_{{ p.name }}" 
+                     value="{{ submitted_path_params.get(p.name, p.example) }}" 
+                     placeholder="{{ p.example or 'Enter ' ~ p.name }}" 
+                     required>
+              {% if p.description %}
+              <div class="form-text small">{{ p.description }}</div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <!-- Query Parameters -->
+          {% if endpoint.query_params %}
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+              <h6 class="fw-bold text-uppercase text-muted small mb-0">
+                <i class="bi bi-filter me-1"></i> Query Parameters
+              </h6>
+              <button class="btn btn-link btn-sm text-decoration-none p-0 text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#allQueryParams">
+                Toggle ({{ endpoint.query_params|length }})
+              </button>
+            </div>
+            
+            <div class="collapse show" id="allQueryParams">
+              <div class="row g-2">
+                {% for q in endpoint.query_params %}
+                <div class="{% if q.name in ['page', 'pageSize', 'sortBy', 'sortDir'] %}col-6{% else %}col-12{% endif %} mb-2">
+                  <label for="query_{{ q.name }}" class="form-label small fw-semibold mb-1">
+                    {{ q.name }}
+                    {% if q.required %}<span class="text-danger">*</span>{% endif %}
+                    <span class="badge bg-light text-muted border font-monospace ms-1">{{ q.type }}</span>
+                  </label>
+                  
+                  {% if q.enum %}
+                  <select class="form-select form-select-sm" id="query_{{ q.name }}" name="query_{{ q.name }}">
+                    <option value="">-- Any / Default --</option>
+                    {% for opt in q.enum %}
+                    <option value="{{ opt }}" {% if submitted_query_params.get(q.name) == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                  </select>
+                  {% elif q.type == 'boolean' %}
+                  <select class="form-select form-select-sm" id="query_{{ q.name }}" name="query_{{ q.name }}">
+                    <option value="">-- Not specified --</option>
+                    <option value="true" {% if submitted_query_params.get(q.name) == 'true' %}selected{% endif %}>true</option>
+                    <option value="false" {% if submitted_query_params.get(q.name) == 'false' %}selected{% endif %}>false</option>
+                  </select>
+                  {% else %}
+                  <input type="text" 
+                         class="form-control form-control-sm font-monospace" 
+                         id="query_{{ q.name }}" 
+                         name="query_{{ q.name }}" 
+                         value="{{ submitted_query_params.get(q.name, '') }}" 
+                         placeholder="{{ q.example or '' }}">
+                  {% endif %}
+                  
+                  {% if q.description %}
+                  <div class="form-text small" style="font-size: 0.75rem;">{{ q.description }}</div>
+                  {% endif %}
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Request Body (For Write Operations) -->
+          {% if endpoint.is_write %}
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+              <h6 class="fw-bold text-uppercase text-muted small mb-0">
+                <i class="bi bi-braces me-1"></i> JSON Request Body
+              </h6>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary py-0 px-2" id="formatJsonBtn" title="Format JSON">Format</button>
+                <button type="button" class="btn btn-outline-secondary py-0 px-2" id="resetJsonBtn" title="Reset to Sample">Reset</button>
+              </div>
+            </div>
+
+            <!-- Webhook Subscribe Special Helper -->
+            {% if endpoint.id == 'subscribe_webhook' %}
+            <div class="p-3 bg-body-secondary rounded-3 mb-3 border">
+              <label class="form-label small fw-bold text-primary mb-1">
+                <i class="bi bi-broadcast me-1"></i> Webhook Event Dropdown
+              </label>
+              <select class="form-select form-select-sm mb-2" id="webhookEventSelect">
+                {% for ev in webhook_events %}
+                <option value="{{ ev.value }}">{{ ev.label }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text small">Selecting an event automatically updates the <code>"event"</code> field in your JSON payload.</div>
+            </div>
+            {% endif %}
+
+            <textarea class="form-control font-monospace small bg-dark text-light border-0" 
+                      id="json_body" 
+                      name="json_body" 
+                      rows="10" 
+                      style="font-size: 0.85rem;"
+                      data-default-sample="{{ endpoint.sample_body or '' }}">{{ submitted_body }}</textarea>
+            <div class="form-text small">Pre-filled with realistic sample payload derived directly from the OpenAPI spec.</div>
+          </div>
+          {% endif %}
+
+          <!-- Submit Action Button -->
+          <div class="d-grid gap-2">
+            {% if endpoint.is_write %}
+            <button type="button" 
+                    class="btn btn-warning btn-lg fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm"
+                    id="triggerConfirmBtn">
+              <i class="bi bi-shield-exclamation fs-5"></i>
+              <span>Review & Execute {{ endpoint.method }}</span>
+            </button>
+            {% else %}
+            <button type="submit" 
+                    class="btn btn-primary btn-lg fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm"
+                    id="submitReadBtn">
+              <i class="bi bi-send-fill fs-5"></i>
+              <span>Send {{ endpoint.method }} Request</span>
+            </button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Results & Visualizer -->
+  <div class="col-lg-7">
+    {% if result %}
+    <div class="card border-0 shadow-sm rounded-3 bg-body mb-4">
+      
+      <!-- Response Status Header -->
+      <div class="card-header py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2 {% if result.success %}bg-success-subtle text-success-emphasis border-success-subtle{% elif result.is_rate_limited %}bg-warning-subtle text-warning-emphasis border-warning-subtle{% else %}bg-danger-subtle text-danger-emphasis border-danger-subtle{% endif %}">
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge {% if result.success %}bg-success{% elif result.is_rate_limited %}bg-warning text-dark{% else %}bg-danger{% endif %} fs-6 py-2 px-3 shadow-sm">
+            {{ result.status_code }} {{ 'OK' if result.success else ('Rate Limited' if result.is_rate_limited else 'Error') }}
+          </span>
+          <span class="d-flex align-items-center gap-1 small fw-semibold">
+            <i class="bi bi-clock-history"></i> {{ result.elapsed_ms }} ms
+          </span>
+        </div>
+
+        <!-- Rate Limit Badges -->
+        <div class="d-flex align-items-center gap-2 small">
+          {% if result.rate_limit.remaining is not none %}
+          <span class="badge bg-body text-body border" title="X-Rate-Limit-Remaining">
+            Limit: <strong>{{ result.rate_limit.remaining }}</strong> / {{ result.rate_limit.limit or '40' }}
+          </span>
+          {% endif %}
+          {% if result.rate_limit.reset is not none %}
+          <span class="badge bg-body text-body border" title="X-Rate-Limit-Reset">
+            Reset: <strong>{{ result.rate_limit.reset }}s</strong>
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+
+        <!-- Error Alert Container -->
+        {% if not result.success %}
+        <div class="alert alert-danger d-flex align-items-start gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-octagon-fill fs-4 text-danger flex-shrink-0"></i>
+          <div>
+            <h6 class="fw-bold mb-1">ShipStation API Returned an Error</h6>
+            <div>{{ result.error }}</div>
+            {% if result.is_rate_limited %}
+            <div class="mt-2 fw-semibold text-warning-emphasis">
+              ⚠️ ShipStation rate limits require you to wait before retrying. Wait time: {{ result.rate_limit.reset or 'a few' }} seconds.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Tabbed Visualization -->
+        <ul class="nav nav-pills mb-3 gap-2" id="responseTabs" role="tablist">
+          {% if table_items is not none %}
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active d-flex align-items-center gap-1" id="tab-table" data-bs-toggle="pill" data-bs-target="#pane-table" type="button" role="tab">
+              <i class="bi bi-table"></i>
+              <span>Table View ({{ table_items|length }})</span>
+            </button>
+          </li>
+          {% elif detail_item is not none %}
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active d-flex align-items-center gap-1" id="tab-detail" data-bs-toggle="pill" data-bs-target="#pane-detail" type="button" role="tab">
+              <i class="bi bi-card-heading"></i>
+              <span>Summary View</span>
+            </button>
+          </li>
+          {% endif %}
+          
+          <li class="nav-item" role="presentation">
+            <button class="nav-link {% if table_items is none and detail_item is none %}active{% endif %} d-flex align-items-center gap-1" id="tab-json" data-bs-toggle="pill" data-bs-target="#pane-json" type="button" role="tab">
+              <i class="bi bi-filetype-json"></i>
+              <span>Formatted JSON</span>
+            </button>
+          </li>
+
+          <li class="nav-item" role="presentation">
+            <button class="nav-link d-flex align-items-center gap-1" id="tab-headers" data-bs-toggle="pill" data-bs-target="#pane-headers" type="button" role="tab">
+              <i class="bi bi-list-columns-reverse"></i>
+              <span>Headers</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content" id="responseTabsContent">
+          
+          <!-- Table Visualizer Tab (For Lists) -->
+          {% if table_items is not none %}
+          <div class="tab-pane fade show active" id="pane-table" role="tabpanel">
+            
+            {% if table_pagination %}
+            <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-body-secondary rounded-3 small">
+              <div>
+                Total: <strong>{{ table_pagination.total }}</strong> records | Page: <strong>{{ table_pagination.page }}</strong> of <strong>{{ table_pagination.pages }}</strong>
+              </div>
+              <div class="text-muted">
+                Showing {{ table_items|length }} items in this page
+              </div>
+            </div>
+            {% endif %}
+
+            {% if table_items %}
+            <div class="mb-2">
+              <input type="text" id="tableFilterInput" class="form-control form-control-sm" placeholder="Filter records in table...">
+            </div>
+            
+            <div class="table-responsive border rounded-3" style="max-height: 500px; overflow-y: auto;">
+              <table class="table table-sm table-hover align-middle mb-0 data-sortable-table" id="responseDataTable">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    {% for key in table_items[0].keys() %}
+                    {% if loop.index <= 8 %}
+                    <th scope="col" class="cursor-pointer sortable-th user-select-none" data-column="{{ loop.index0 }}">
+                      <div class="d-flex align-items-center justify-content-between gap-1">
+                        <span>{{ key }}</span>
+                        <i class="bi bi-arrow-down-up text-muted small"></i>
+                      </div>
+                    </th>
+                    {% endif %}
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in table_items %}
+                  <tr>
+                    {% for key, val in row.items() %}
+                    {% if loop.index <= 8 %}
+                    <td class="font-monospace small text-truncate" style="max-width: 180px;" title="{{ val|string }}">
+                      {% if val is mapping %}
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis">Object</span>
+                      {% elif val is iterable and val is not string %}
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis">Array ({{ val|length }})</span>
+                      {% elif val is sameas true %}
+                        <span class="badge bg-success-subtle text-success-emphasis">true</span>
+                      {% elif val is sameas false %}
+                        <span class="badge bg-danger-subtle text-danger-emphasis">false</span>
+                      {% elif val is none %}
+                        <span class="text-muted fst-italic">null</span>
+                      {% else %}
+                        {{ val }}
+                      {% endif %}
+                    </td>
+                    {% endif %}
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted">
+              <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+              Empty list returned (0 items found).
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <!-- Detail View Tab (Single Object) -->
+          {% if detail_item is not none %}
+          <div class="tab-pane fade show active" id="pane-detail" role="tabpanel">
+            <div class="border rounded-3 overflow-hidden">
+              <table class="table table-striped table-hover mb-0">
+                <tbody>
+                  {% for k, v in detail_item.items() %}
+                  <tr>
+                    <td class="fw-semibold text-secondary font-monospace small" style="width: 30%;">{{ k }}</td>
+                    <td class="font-monospace small">
+                      {% if v is mapping %}
+                        <pre class="bg-body-tertiary p-2 rounded mb-0 small">{{ v | tojson(indent=2) }}</pre>
+                      {% elif v is iterable and v is not string %}
+                        <pre class="bg-body-tertiary p-2 rounded mb-0 small">{{ v | tojson(indent=2) }}</pre>
+                      {% elif v is sameas true %}
+                        <span class="badge bg-success-subtle text-success-emphasis">true</span>
+                      {% elif v is sameas false %}
+                        <span class="badge bg-danger-subtle text-danger-emphasis">false</span>
+                      {% elif v is none %}
+                        <span class="text-muted fst-italic">null</span>
+                      {% else %}
+                        {{ v }}
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Formatted JSON Tab -->
+          <div class="tab-pane fade {% if table_items is none and detail_item is none %}show active{% endif %}" id="pane-json" role="tabpanel">
+            <div class="position-relative">
+              <button class="btn btn-sm btn-outline-light position-absolute top-0 end-0 m-2 z-2" id="copyJsonBtn" title="Copy raw JSON">
+                <i class="bi bi-clipboard"></i> Copy
+              </button>
+              <pre class="bg-dark text-light p-3 rounded-3 font-monospace small mb-0" id="rawJsonBlock" style="max-height: 550px; overflow: auto;"><code>{% if result.is_json %}{{ result.data | tojson(indent=2) }}{% else %}{{ result.raw_text }}{% endif %}</code></pre>
+            </div>
+          </div>
+
+          <!-- Headers Tab -->
+          <div class="tab-pane fade" id="pane-headers" role="tabpanel">
+            <div class="border rounded-3 overflow-hidden">
+              <table class="table table-sm table-striped font-monospace small mb-0">
+                <thead>
+                  <tr class="table-light">
+                    <th>Header</th>
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for hk, hv in result.headers.items() %}
+                  <tr>
+                    <td class="fw-bold text-secondary">{{ hk }}</td>
+                    <td>{{ hv }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+    {% else %}
+    <!-- Empty State Before Execution -->
+    <div class="card border-0 shadow-sm rounded-3 bg-body p-5 text-center text-muted">
+      <div class="mb-3">
+        <i class="bi bi-terminal fs-1 text-primary"></i>
+      </div>
+      <h5 class="fw-bold text-body">Ready to Test</h5>
+      <p class="small text-secondary mb-3">Configure any required parameters on the left and click Send.</p>
+      
+      <div class="text-start bg-body-secondary p-3 rounded-3 font-monospace small mx-auto" style="max-width: 600px;">
+        <div class="text-muted mb-1 small fw-bold">PROPOSED CURL:</div>
+        <code>{{ curl_preview }}</code>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Setup endpoint form handling
+  document.addEventListener('DOMContentLoaded', () => {
+    initEndpointPage({
+      method: "{{ endpoint.method }}",
+      path: "{{ endpoint.path }}",
+      isWrite: {{ 'true' if endpoint.is_write else 'false' }},
+      endpointId: "{{ endpoint.id }}"
+    });
+  });
+</script>
+{% endblock %}

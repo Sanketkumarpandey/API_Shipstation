@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ShipStation V1 API Client{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div>
+    <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+      <i class="bi bi-speedometer2 text-primary"></i>
+      <span>ShipStation V1 API Dashboard</span>
+    </h2>
+    <p class="text-secondary mb-0">Browse and invoke all 47 ShipStation V1 Legacy operations with real-time payload verification.</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge bg-success py-2 px-3 fs-6 d-flex align-items-center gap-2 shadow-sm">
+      <i class="bi bi-shield-check"></i>
+      <span>Connected: Basic Auth Active</span>
+    </span>
+  </div>
+</div>
+
+<!-- Connection Details Card -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-body">
+  <div class="card-body p-3 p-md-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-md-4 border-end-md">
+        <div class="text-muted small fw-semibold text-uppercase">Target Host</div>
+        <div class="font-monospace text-primary fw-bold text-truncate">{{ connected_base_url }}</div>
+      </div>
+      <div class="col-md-4 border-end-md">
+        <div class="text-muted small fw-semibold text-uppercase">Authenticated Key</div>
+        <div class="font-monospace fw-bold text-truncate">{{ masked_api_key }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="text-muted small fw-semibold text-uppercase">Registered Endpoints</div>
+        <div class="fw-bold text-dark-emphasis">47 Operations across 11 Groups</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Action Shortcuts -->
+<div class="mb-4">
+  <h5 class="fw-bold text-secondary mb-3 d-flex align-items-center gap-2">
+    <i class="bi bi-lightning-charge-fill text-warning"></i>
+    <span>Popular Endpoints</span>
+  </h5>
+  <div class="row g-3">
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='list_orders') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-primary mb-1"><i class="bi bi-cart-check"></i></div>
+        <div class="fw-semibold small text-body">List Orders</div>
+        <span class="badge badge-method badge-get mt-1">GET</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='create_update_order') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-success mb-1"><i class="bi bi-cart-plus"></i></div>
+        <div class="fw-semibold small text-body">Create Order</div>
+        <span class="badge badge-method badge-post mt-1">POST</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='list_shipments') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-info mb-1"><i class="bi bi-send-check"></i></div>
+        <div class="fw-semibold small text-body">List Shipments</div>
+        <span class="badge badge-method badge-get mt-1">GET</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='get_rates') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-warning mb-1"><i class="bi bi-currency-dollar"></i></div>
+        <div class="fw-semibold small text-body">Get Rates</div>
+        <span class="badge badge-method badge-post mt-1">POST</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='list_stores') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-secondary mb-1"><i class="bi bi-shop"></i></div>
+        <div class="fw-semibold small text-body">List Stores</div>
+        <span class="badge badge-method badge-get mt-1">GET</span>
+      </a>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="{{ url_for('endpoint_view', endpoint_id='list_webhooks') }}" class="card text-decoration-none h-100 border-0 shadow-sm rounded-3 p-3 text-center quick-action-card">
+        <div class="fs-2 text-danger mb-1"><i class="bi bi-broadcast-pin"></i></div>
+        <div class="fw-semibold small text-body">Webhooks</div>
+        <span class="badge badge-method badge-get mt-1">GET</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- All 11 Groups Grid -->
+<div class="mb-4">
+  <h5 class="fw-bold text-secondary mb-3 d-flex align-items-center gap-2">
+    <i class="bi bi-collection-fill text-primary"></i>
+    <span>All 11 API Groups</span>
+  </h5>
+  <div class="row g-4">
+    {% for g in groups %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100 border-0 shadow-sm rounded-3 group-card overflow-hidden">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 p-3 bg-primary-subtle text-primary fs-4">
+                <i class="bi {{ g.icon }}"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0">{{ g.title }}</h5>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">{{ g.endpoint_count }} Operations</span>
+              </div>
+            </div>
+            <a href="{{ url_for('group_view', group_key=g.key) }}" class="btn btn-sm btn-outline-primary" title="View all operations in {{ g.title }}">
+              <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+
+          <p class="text-secondary small mb-3 flex-grow-1">{{ g.description }}</p>
+
+          <!-- Operations preview -->
+          <div class="border-top pt-3">
+            <div class="d-flex flex-wrap gap-1">
+              {% for ep in g.endpoints[:4] %}
+              <a href="{{ url_for('endpoint_view', endpoint_id=ep.id) }}" class="btn btn-sm btn-light border py-0 px-2 small text-truncate" style="max-width: 100%;" title="{{ ep.name }}">
+                <span class="badge badge-method badge-{{ ep.method|lower }} me-1">{{ ep.method }}</span>
+                <span class="small">{{ ep.name }}</span>
+              </a>
+              {% endfor %}
+              {% if g.endpoint_count > 4 %}
+              <a href="{{ url_for('group_view', group_key=g.key) }}" class="btn btn-sm btn-link py-0 px-1 small text-decoration-none">
+                +{{ g.endpoint_count - 4 }} more...
+              </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

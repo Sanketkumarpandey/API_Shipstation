@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Connect & Authenticate - ShipStation V1 API Client{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-4" style="min-height: 80vh;">
+  <div class="col-md-8 col-lg-6 col-xl-5">
+    
+    <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+      <!-- Card Header -->
+      <div class="card-header bg-dark text-white p-4 text-center border-0">
+        <div class="d-inline-flex p-3 rounded-circle bg-primary text-white mb-3 shadow-sm">
+          <i class="bi bi-shield-lock-fill fs-2"></i>
+        </div>
+        <h4 class="fw-bold mb-1">ShipStation V1 UI Client</h4>
+        <p class="text-secondary small mb-0">Authenticate once to explore and run all 47 endpoints</p>
+      </div>
+
+      <!-- Card Body -->
+      <div class="card-body p-4 p-md-5">
+        <form method="POST" action="{{ url_for('login') }}" id="loginForm" autocomplete="off">
+          
+          <!-- API Key -->
+          <div class="mb-3">
+            <label for="api_key" class="form-label fw-semibold">
+              <i class="bi bi-key me-1 text-primary"></i> API Key <span class="text-danger">*</span>
+            </label>
+            <input type="text" 
+                   class="form-control form-control-lg font-monospace fs-6" 
+                   id="api_key" 
+                   name="api_key" 
+                   value="{{ prefill_api_key or '' }}" 
+                   placeholder="Enter your ShipStation API Key" 
+                   required 
+                   autofocus>
+            <div class="form-text">Your ShipStation API Key (used as HTTP Basic Auth username).</div>
+          </div>
+
+          <!-- API Secret -->
+          <div class="mb-3">
+            <label for="api_secret" class="form-label fw-semibold">
+              <i class="bi bi-lock me-1 text-primary"></i> API Secret <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <input type="password" 
+                     class="form-control form-control-lg font-monospace fs-6 border-end-0" 
+                     id="api_secret" 
+                     name="api_secret" 
+                     placeholder="Enter your ShipStation API Secret" 
+                     required>
+              <button class="btn btn-outline-secondary border-start-0" type="button" id="toggleSecretBtn" title="Toggle visibility">
+                <i class="bi bi-eye" id="secretIcon"></i>
+              </button>
+            </div>
+            <div class="form-text">Kept in server-side session only; never stored on disk or exposed to client-side JS.</div>
+          </div>
+
+          <!-- Base URL -->
+          <div class="mb-4">
+            <label for="base_url" class="form-label fw-semibold d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-hdd-network me-1 text-primary"></i> API Base URL</span>
+              <span class="badge bg-light text-muted fw-normal border">Default: ssapi.shipstation.com</span>
+            </label>
+            <input type="url" 
+                   class="form-control form-control-lg font-monospace fs-6" 
+                   id="base_url" 
+                   name="base_url" 
+                   value="{{ prefill_base_url or 'https://ssapi.shipstation.com/' }}" 
+                   required>
+            <div class="form-text">Change only if you are routing through a proxy or mock server.</div>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm" id="loginSubmitBtn">
+            <i class="bi bi-box-arrow-in-right fs-5"></i>
+            <span>Verify & Connect</span>
+          </button>
+        </form>
+
+        <hr class="my-4 text-muted">
+
+        <!-- How to get API keys guidance -->
+        <div class="bg-body-secondary p-3 rounded-3 small">
+          <h6 class="fw-bold mb-2 d-flex align-items-center gap-2 text-primary">
+            <i class="bi bi-lightbulb-fill text-warning"></i>
+            <span>How to get your ShipStation V1 Credentials</span>
+          </h6>
+          <ol class="mb-0 ps-3 text-secondary">
+            <li>Log into your <strong>ShipStation Admin Portal</strong>.</li>
+            <li>Click the <strong>Settings (gear icon)</strong> in the top-right navigation.</li>
+            <li>Under <strong>Account</strong>, select <strong>API Settings</strong>.</li>
+            <li>Generate or copy your <strong>API Key</strong> and <strong>API Secret</strong>.</li>
+          </ol>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Toggle password visibility
+  const toggleBtn = document.getElementById('toggleSecretBtn');
+  const secretInput = document.getElementById('api_secret');
+  const secretIcon = document.getElementById('secretIcon');
+
+  if (toggleBtn && secretInput && secretIcon) {
+    toggleBtn.addEventListener('click', () => {
+      if (secretInput.type === 'password') {
+        secretInput.type = 'text';
+        secretIcon.className = 'bi bi-eye-slash';
+      } else {
+        secretInput.type = 'password';
+        secretIcon.className = 'bi bi-eye';
+      }
+    });
+  }
+
+  // Button loading state
+  const loginForm = document.getElementById('loginForm');
+  const submitBtn = document.getElementById('loginSubmitBtn');
+  if (loginForm && submitBtn) {
+    loginForm.addEventListener('submit', () => {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Verifying with ShipStation...';
+    });
+  }
+</script>
+{% endblock %}
